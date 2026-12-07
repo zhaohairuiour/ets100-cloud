@@ -113,8 +113,14 @@ fun PaperDetailScreen(
     onCopyText: () -> Unit = {},
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    var practiceMode by rememberSaveable { mutableStateOf(false) }
     var sourceExportPaper by remember { mutableStateOf<ETS100AnswerReader.Paper?>(null) }
     val context = LocalContext.current
+
+    if (practiceMode) {
+        PracticeScreen(paper = paper, onBack = { practiceMode = false })
+        return
+    }
     val defaultPrimaryColor = MaterialTheme.colorScheme.primary
     val categoryPalette = answerCategoryPalette()
     val fallbackCategoryStyle = fallbackAnswerCategoryStyle(defaultPrimaryColor)
@@ -142,6 +148,19 @@ fun PaperDetailScreen(
                 },
                 navigationIcon = { TopBarBackButton(onClick = onBack) },
             actions = {
+                FilledTonalButton(
+                    onClick = { practiceMode = true },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Icon(
+                        Icons.Default.Mic,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("做题")
+                }
+                Spacer(Modifier.width(2.dp))
                 Box {
                     IconButton(onClick = { showMenu = true }) {
                         Icon(

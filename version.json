@@ -1,10 +1,10 @@
 {
-  "versionName": "2.3.0.3-fix",
-  "versionCode": 27,
+  "versionName": "2.3.0.4-fix",
+  "versionCode": 28,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.3-fix/ets100-cloud-2.3.0.3-fix.apk",
-  "publishedAt": "2026-11-22",
-  "notes": "修复读取答案的空结果状态：某分类未检出题目时，顶部分类选择器仍常驻，可直接切换“当前作业 / 历史作业 / 词汇PK”继续查找；其余内容与 2.3.0.2-fix 一致。"
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.4-fix/ets100-cloud-2.3.0.4-fix.apk",
+  "publishedAt": "2026-12-07",
+  "notes": "新增“做题”入口：试卷详情页顶部可进入逐题作答，支持题干/选项、题目资源包听力播放、真实录音（麦克风权限）、逐题回放、进度与完成统计；作答页不显示标准答案，录音仅保存在本机。"
 }

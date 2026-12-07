@@ -9,9 +9,9 @@
 | 介绍站 | https://zhaohairuiour.github.io/ets100-cloud/ |
 | 仓库 | https://github.com/zhaohairuiour/ets100-cloud |
 | applicationId | `com.shuaiqiu.fuckets100` |
-| versionName | `2.3.0.3-fix` |
-| versionCode | `27` |
-| APK | [ets100-cloud-2.3.0.3-fix.apk](https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.3-fix/ets100-cloud-2.3.0.3-fix.apk) |
+| versionName | `2.3.0.4-fix` |
+| versionCode | `28` |
+| APK | [ets100-cloud-2.3.0.4-fix.apk](https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.4-fix/ets100-cloud-2.3.0.4-fix.apk) |
 | minSdk / targetSdk | 26 / 37 |
 | 签名 | Android Debug（SHA-256 `79186029…d9c5`） |
 
@@ -26,6 +26,7 @@
 
 - ETS100 账号登录：`ETS100AuthManager`（手机号 + 密码，设备绑定短信验证）、畅言网页登录 Activity。
 - 云端读取全链路：`ETS100ApiClient`、作业列表、下载、模板合并、答案解析、`PaperSource(Cloud)`。
+- 做题模式：试卷详情页“做题”入口，逐题题干/选项、资源包听力播放、真实录音与回放；不展示答案，录音仅本机保存。
 - Native 解析组件：`libresolver.so`、`libcloud.so`（`app/src/main/jniLibs/arm64-v8a`）。
 
 ## 模块结构
