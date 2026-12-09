@@ -37,8 +37,8 @@ android {
         applicationId = "com.shuaiqiu.fuckets100"
         minSdk = 26
         targetSdk = 37
-        versionCode = 30
-        versionName = "2.3.0.6-local"
+        versionCode = 31
+        versionName = "2.3.0.7-local"
 
         // Vosk 原生库与模型仅随 arm64 发布，避免 APK 中包含无用 ABI。
         ndk {

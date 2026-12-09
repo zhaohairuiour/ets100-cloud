@@ -268,7 +268,7 @@ internal fun PracticeScreen(
         if (submitting) return
         // 成绩唯一来源是本地 JSON，提交前重新读取，避免 Compose 状态与磁盘不一致。
         val answers = PracticeScoreStore.load(context, paper)
-        if (answers.size != entries.size) {
+        if (answers.map { it.globalIndex }.toSet() != entries.indices.toSet()) {
             submitError = "仍有题目缺少本地评分，请检查后再提交"
             return
         }
@@ -638,7 +638,9 @@ internal fun PracticeScreen(
                         selections = selections,
                         enabled = recordingIndex < 0,
                     )
-                    val originalText = entry.question.formattedOriginalText
+                    val originalText = entry.question.formattedOriginalText.ifBlank {
+                        entry.question.readText.takeIf { it != entry.question.question }.orEmpty()
+                    }
                     val promptShowsOriginal =
                         entry.question.question == "模仿朗读原文" || entry.question.question.isBlank()
                     if (!promptShowsOriginal && originalText.isNotBlank() &&

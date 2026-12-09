@@ -1,10 +1,10 @@
 {
-  "versionName": "2.3.0.6-local",
-  "versionCode": 30,
+  "versionName": "2.3.0.7-local",
+  "versionCode": 31,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.6-local/ets100-cloud-2.3.0.6-local.apk",
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.7-local/ets100-cloud-2.3.0.7-local.apk",
   "publishedAt": "2026-12-09",
-  "notes": "做题页每题自动播放原声并保留播放按钮；新增题目配图展示（短文复述等）；Vosk 离线模型移出 APK，首次做题后台从 GitHub（ghproxy/ghfast 回退）下载约 40MB；APK 80.6MB→39.4MB。"
+  "notes": "修复原文/材料不展示；模型下载改为 GitHub 直连优先，失败回退 Pages/ghproxy/ghfast；成绩每题写入本地 scores.json，提交时直接读取 JSON，不再依赖内存变量。"
 }

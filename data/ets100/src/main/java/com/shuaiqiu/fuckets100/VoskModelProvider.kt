@@ -27,8 +27,8 @@ object VoskModelProvider {
     private const val MODEL_PAGES_URL =
         "https://zhaohairuiour.github.io/ets100-cloud/models/vosk-model-small-en-us-0.15.zip"
     private val DOWNLOAD_URLS = listOf(
-        MODEL_PAGES_URL,
         MODEL_ASSET_URL,
+        MODEL_PAGES_URL,
         "https://ghproxy.net/$MODEL_ASSET_URL",
         "https://ghfast.top/$MODEL_ASSET_URL",
     )

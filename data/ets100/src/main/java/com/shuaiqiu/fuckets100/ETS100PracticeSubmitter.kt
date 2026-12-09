@@ -57,7 +57,9 @@ object ETS100PracticeSubmitter {
             if (parentId.isBlank()) throw IllegalStateException("请先在首页选择学生档案")
 
             val questionCount = paper.sections.sumOf { it.questions.size }
-            if (answers.size != questionCount) {
+            if (answers.size != questionCount ||
+                answers.map { it.globalIndex }.toSet() != (0 until questionCount).toSet()
+            ) {
                 throw IllegalStateException("需完成全部 $questionCount 道题后才能终审提交（当前 ${answers.size} 道）")
             }
             if (answers.any { it.score.isEmpty }) {
