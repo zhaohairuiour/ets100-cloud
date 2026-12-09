@@ -39,10 +39,11 @@ object ETS100PracticeSubmitter {
     suspend fun submit(
         context: Context,
         paper: ETS100AnswerReader.Paper,
-        answers: List<PracticeAnswer>,
         onProgress: (String) -> Unit = {},
     ): Result<PracticeSubmitResult> = withContext(Dispatchers.IO) {
         runCatching {
+            // 成绩唯一来源：做题页写入的本地 JSON。这里不再接收内存变量。
+            val answers = PracticeScoreStore.load(context, paper)
             val source = paper.source as? PaperSource.Cloud
                 ?: throw IllegalStateException("仅支持云端作业回传")
             val homeworkId = source.homeworkId.ifBlank {

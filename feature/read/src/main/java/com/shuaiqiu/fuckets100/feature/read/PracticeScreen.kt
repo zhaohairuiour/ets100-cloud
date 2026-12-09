@@ -87,6 +87,7 @@ import com.shuaiqiu.fuckets100.PaperSource
 import com.shuaiqiu.fuckets100.PracticeAnswer
 import com.shuaiqiu.fuckets100.PracticeAudioResolver
 import com.shuaiqiu.fuckets100.PracticeImageResolver
+import com.shuaiqiu.fuckets100.PracticeScoreStore
 import com.shuaiqiu.fuckets100.PracticeSubmitResult
 import com.shuaiqiu.fuckets100.VoskModelProvider
 import com.shuaiqiu.fuckets100.core.designsystem.ExpressiveScaffold
@@ -235,6 +236,17 @@ internal fun PracticeScreen(
                     } else {
                         scoreFailures.remove(entryIndex)
                         scores[entryIndex] = score
+                        PracticeScoreStore.saveAnswer(
+                            context = context,
+                            paper = paper,
+                            answer = PracticeAnswer(
+                                globalIndex = entryIndex,
+                                targetText = target,
+                                audioPath = recordings[entryIndex] ?: file.absolutePath,
+                                useTimeSeconds = maxOf(3, score.durationSeconds.roundToInt()),
+                                score = score,
+                            ),
+                        )
                         scoringMessage = ""
                     }
                 }
@@ -254,22 +266,15 @@ internal fun PracticeScreen(
 
     fun submitPractice() {
         if (submitting) return
-        if (entries.indices.any { recordings[it] == null || scores[it]?.isEmpty != false }) {
-            submitError = "仍有题目缺少录音或本地评分，请检查后再提交"
+        // 成绩唯一来源是本地 JSON，提交前重新读取，避免 Compose 状态与磁盘不一致。
+        val answers = PracticeScoreStore.load(context, paper)
+        if (answers.size != entries.size) {
+            submitError = "仍有题目缺少本地评分，请检查后再提交"
             return
         }
-        val answers = entries.indices.map { entryIndex ->
-            val score = scores[entryIndex]
-                ?: throw IllegalStateException("第 ${entryIndex + 1} 题尚未完成本地评测")
-            val target = targetTextFor(entries[entryIndex])
-            PracticeAnswer(
-                globalIndex = entryIndex,
-                targetText = target,
-                audioPath = recordings[entryIndex]
-                    ?: throw IllegalStateException("第 ${entryIndex + 1} 题缺少录音"),
-                useTimeSeconds = maxOf(3, score.durationSeconds.roundToInt()),
-                score = score,
-            )
+        if (answers.any { !File(it.audioPath).isFile }) {
+            submitError = "存在丢失的录音文件，请重新录制后再提交"
+            return
         }
         submitting = true
         submitMessage = "准备提交"
@@ -278,7 +283,6 @@ internal fun PracticeScreen(
             val result = ETS100PracticeSubmitter.submit(
                 context = context,
                 paper = paper,
-                answers = answers,
                 onProgress = { message -> submitMessage = message },
             )
             result.onSuccess {
@@ -291,13 +295,8 @@ internal fun PracticeScreen(
         }
     }
 
-    fun recordingFile(entryIndex: Int): File {
-        val folder = File(
-            context.filesDir,
-            "practice/${paper.paperId}_${paper.title.hashCode()}"
-        )
-        return File(folder, "q$entryIndex.m4a")
-    }
+    fun recordingFile(entryIndex: Int): File =
+        PracticeScoreStore.recordingFile(context, paper, entryIndex)
 
     fun stopPlayback() {
         runCatching { player?.stop() }
@@ -364,6 +363,7 @@ internal fun PracticeScreen(
         if (recordingIndex >= 0) stopRecording()
         stopPlayback()
         scores.remove(entryIndex)
+        PracticeScoreStore.removeAnswer(context, paper, entryIndex)
         scoreTokens[entryIndex] = (scoreTokens[entryIndex] ?: 0) + 1
         scoringEntries.remove(entryIndex)
         scoreFailures.remove(entryIndex)
@@ -435,6 +435,12 @@ internal fun PracticeScreen(
 
     LaunchedEffect(Unit) {
         if (!VoskModelProvider.isReady(context)) prepareModel()
+        PracticeScoreStore.load(context, paper).forEach { saved ->
+            if (File(saved.audioPath).isFile && File(saved.audioPath).length() > MIN_RECORD_BYTES) {
+                recordings[saved.globalIndex] = saved.audioPath
+                scores[saved.globalIndex] = saved.score
+            }
+        }
         entries.indices.forEach { entryIndex ->
             val file = recordingFile(entryIndex)
             if (file.isFile && file.length() > MIN_RECORD_BYTES) {
@@ -632,18 +638,20 @@ internal fun PracticeScreen(
                         selections = selections,
                         enabled = recordingIndex < 0,
                     )
-                    if (entry.question.readText.isBlank() &&
-                        entry.question.formattedOriginalText.isNotBlank() &&
-                        entry.question.formattedOriginalText != entry.question.question
+                    val originalText = entry.question.formattedOriginalText
+                    val promptShowsOriginal =
+                        entry.question.question == "模仿朗读原文" || entry.question.question.isBlank()
+                    if (!promptShowsOriginal && originalText.isNotBlank() &&
+                        originalText != entry.question.question
                     ) {
                         FeThinDivider(Modifier.padding(vertical = 4.dp))
                         Text(
-                            text = "材料",
+                            text = "原文",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = entry.question.formattedOriginalText,
+                            text = originalText,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -941,7 +949,10 @@ private fun QuestionBody(
     enabled: Boolean,
 ) {
     val question = entry.question
-    val promptText = if (question.readText.isNotBlank() && question.question == "模仿朗读原文") {
+    val promptText = if (
+        question.readText.isNotBlank() &&
+        (question.question == "模仿朗读原文" || question.question.isBlank())
+    ) {
         question.readText
     } else {
         question.question

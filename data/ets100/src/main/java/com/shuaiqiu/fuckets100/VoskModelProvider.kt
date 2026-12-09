@@ -24,10 +24,13 @@ object VoskModelProvider {
     private const val MODEL_FILE_NAME = "vosk-model-small-en-us-0.15.zip"
     private const val MODEL_ASSET_URL =
         "https://github.com/zhaohairuiour/ets100-cloud/releases/download/model-v1/vosk-model-small-en-us-0.15.zip"
+    private const val MODEL_PAGES_URL =
+        "https://zhaohairuiour.github.io/ets100-cloud/models/vosk-model-small-en-us-0.15.zip"
     private val DOWNLOAD_URLS = listOf(
+        MODEL_PAGES_URL,
+        MODEL_ASSET_URL,
         "https://ghproxy.net/$MODEL_ASSET_URL",
         "https://ghfast.top/$MODEL_ASSET_URL",
-        MODEL_ASSET_URL,
     )
     private const val MIN_MODEL_ZIP_BYTES = 30L * 1024L * 1024L
 
@@ -38,7 +41,10 @@ object VoskModelProvider {
 
     fun isReady(context: Context): Boolean {
         val modelDir = modelDir(context)
-        return File(modelDir, ".ready").isFile && File(modelDir, "am/final.mdl").isFile
+        val marker = File(modelDir, ".ready")
+        return marker.isFile &&
+            marker.readText().trim() == MODEL_VERSION &&
+            File(modelDir, "am/final.mdl").isFile
     }
 
     suspend fun prepare(
@@ -69,7 +75,10 @@ object VoskModelProvider {
     ): File {
         val root = File(context.filesDir, "vosk").apply { mkdirs() }
         val modelDir = modelDir(context)
-        if (File(modelDir, ".ready").isFile && File(modelDir, "am/final.mdl").isFile) return modelDir
+        val marker = File(modelDir, ".ready")
+        if (marker.isFile && marker.readText().trim() == MODEL_VERSION &&
+            File(modelDir, "am/final.mdl").isFile
+        ) return modelDir
 
         if (modelDir.exists()) modelDir.deleteRecursively()
         val zipFile = File(root, MODEL_FILE_NAME)
@@ -153,10 +162,14 @@ object VoskModelProvider {
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "Mozilla/5.0 ETS100")
             setRequestProperty("Accept", "application/octet-stream")
+            setRequestProperty("Accept-Encoding", "identity")
+            setRequestProperty("Cache-Control", "no-cache")
         }
         try {
             val code = connection.responseCode
-            if (code !in 200..299) throw IllegalException("模型下载 HTTP $code")
+            if (code !in 200..299) {
+                throw IllegalException("模型下载 HTTP $code（${url.substringAfter("://").substringBefore("/")}）")
+            }
             val total = connection.contentLengthLong.takeIf { it > 0 } ?: -1L
             var downloaded = 0L
             connection.inputStream.use { input ->
