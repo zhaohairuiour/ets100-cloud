@@ -162,11 +162,12 @@ object VoskModelProvider {
             }
         )
         onProgress?.invoke(progress.get(), MODEL_TOTAL_BYTES)
-        val permits = Semaphore(8)
+        val bases = probePartBases()
+        val permits = Semaphore(12)
         val results = (0 until MODEL_PART_COUNT).map { index ->
             async(Dispatchers.IO) {
                 permits.withPermit {
-                    downloadPart(partsDir, index, progress, onProgress)
+                    downloadPart(partsDir, index, bases, progress, onProgress)
                 }
             }
         }.awaitAll()
@@ -196,9 +197,56 @@ object VoskModelProvider {
         onProgress?.invoke(MODEL_TOTAL_BYTES, MODEL_TOTAL_BYTES)
     }
 
+    private suspend fun probePartBases(): List<String> = coroutineScope {
+        val sampled = MODEL_PART_BASE_URLS.map { base ->
+            async(Dispatchers.IO) {
+                base to probePartBase(base)
+            }
+        }.awaitAll()
+        sampled.filter { it.second > 0.0 }
+            .sortedByDescending { it.second }
+            .map { it.first }
+            .ifEmpty { MODEL_PART_BASE_URLS }
+    }
+
+    /** 只读 64KB 抽样，按 bytes/ms 排序；避免固定顺序在慢源上依次超时。 */
+    private fun probePartBase(base: String): Double {
+        val started = System.currentTimeMillis()
+        var bytes = 0L
+        val connection = runCatching {
+            (URL("$base/${partName(0)}").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 6_000
+                readTimeout = 10_000
+                instanceFollowRedirects = true
+                setRequestProperty("Range", "bytes=0-65535")
+                setRequestProperty("User-Agent", "Mozilla/5.0 ETS100")
+                setRequestProperty("Accept-Encoding", "identity")
+            }
+        }.getOrNull() ?: return 0.0
+        try {
+            if (connection.responseCode !in 200..299) return 0.0
+            connection.inputStream.use { input ->
+                val buffer = ByteArray(16 * 1024)
+                while (bytes < 64 * 1024) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    bytes += read
+                }
+            }
+        } catch (_: Exception) {
+            return 0.0
+        } finally {
+            connection.disconnect()
+        }
+        val elapsed = (System.currentTimeMillis() - started).coerceAtLeast(1L)
+        return bytes.toDouble() / elapsed
+    }
+
     private fun downloadPart(
         partsDir: File,
         index: Int,
+        bases: List<String>,
         progress: AtomicLong,
         onProgress: ((Long, Long) -> Unit)?,
     ): Exception? {
@@ -208,7 +256,7 @@ object VoskModelProvider {
         target.delete()
         var lastError: Exception? = null
 
-        for (base in MODEL_PART_BASE_URLS) {
+        for (base in bases) {
             val url = "$base/${partName(index)}"
             var downloadedInAttempt = 0L
             val result = runCatching {
@@ -229,6 +277,7 @@ object VoskModelProvider {
             if (result.isSuccess) return null
             lastError = result.exceptionOrNull() as? Exception
                 ?: IllegalStateException(result.exceptionOrNull()?.message)
+            progress.addAndGet(-downloadedInAttempt)
             target.delete()
         }
         return IllegalStateException(

@@ -906,9 +906,9 @@ private fun ModelDownloadCard(
                 )
                 Text(
                     if (total > 0) {
-                        "正在下载 ${(downloaded * 100 / total)}% · 首次使用自动准备"
+                        "64 分片并行 · 已下载 ${(downloaded * 100 / total)}% · 支持断点续传"
                     } else {
-                        "正在连接 GitHub 下载源（支持代理回退）"
+                        "正在测速并选择最快下载源"
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

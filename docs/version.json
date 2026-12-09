@@ -1,10 +1,10 @@
 {
-  "versionName": "2.3.0.8-local",
-  "versionCode": 32,
+  "versionName": "2.3.0.9-local",
+  "versionCode": 33,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.8-local/ets100-cloud-2.3.0.8-local.apk",
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.9-local/ets100-cloud-2.3.0.9-local.apk",
   "publishedAt": "2026-12-09",
-  "notes": "修复原文/材料不展示；离线模型不再内置，下载优先 jsDelivr CDN，回退 GitHub 直连/Pages/代理；成绩每题写入本地 scores.json，提交时直接读取 JSON。"
+  "notes": "修复模仿朗读原文：content.json 无 value 时从 content2.json / info.json 提取正文；模型下载改为 64 分片、源测速、12 并发、断点续传，优先最快源。"
 }
