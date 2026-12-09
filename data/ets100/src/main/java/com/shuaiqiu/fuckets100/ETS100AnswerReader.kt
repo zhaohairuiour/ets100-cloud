@@ -562,8 +562,8 @@ object ETS100AnswerReader {
         infoJson: String = "",
         content2Json: String = "",
     ): Pair<List<Question>, String?> {
-        val originalContent = nativeOriginalContent(json)
-        val sublist = nativeSublist(json)
+        val originalContent = nativeOriginalContent(json, content2Json, infoJson)
+        val sublist = nativeSublist(json, content2Json, infoJson)
         val native = parseContentNative(json, infoJson, content2Json)
         val questions = mapNativeQuestions(
             native = native,
@@ -578,28 +578,90 @@ object ETS100AnswerReader {
         return Pair(questions, originalContent)
     }
 
-    /** 从 content.json 抽"朗读原文"（info.value，去标签）。 */
-    fun nativeOriginalContent(json: JSONObject): String? = json.optJSONObject("info")
-        ?.optString("value", "")
-        ?.takeIf { it.isNotBlank() }
-        ?.replace(Regex("<[^>]*>"), "")
-        ?.trim()
-
-    /** 从 content.json 的 info.sublist 抽逐句原文与音频时间轴。 */
-    private fun nativeSublist(json: JSONObject): List<ReadSentence> {
-        val sublist = json.optJSONObject("info")?.optJSONArray("sublist") ?: return emptyList()
-        return (0 until sublist.length()).mapNotNull { index ->
-            val item = sublist.optJSONObject(index) ?: return@mapNotNull null
-            val text = item.optString("text", "").trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val begin = item.optString("begintime", "").toDoubleOrNull() ?: 0.0
-            val end = item.optString("endtime", "").toDoubleOrNull() ?: 0.0
-            ReadSentence(
-                text = text,
-                startMs = (begin * 1000).toLong().coerceAtLeast(0L),
-                endMs = (end * 1000).toLong().coerceAtLeast(0L),
-            )
+    /**
+     * 抽取朗读/材料原文。
+     *
+     * 云端资源包有三种落盘形态：content.json 的 info.value、content2.json 的 info.value，
+     * 以及 info.json 的 code_id=value 数组。旧实现只看第一种，遇到 content.json
+     * 只放音频、正文放 content2.json 的包时就会显示“模仿朗读原文”而正文为空。
+     */
+    fun nativeOriginalContent(
+        json: JSONObject,
+        content2Json: String = "",
+        infoJson: String = "",
+    ): String? {
+        val candidates = buildList {
+            add(json)
+            parseJsonObject(content2Json)?.let(::add)
+            parseInfoArray(infoJson)?.let(::add)
         }
+        for (source in candidates) {
+            val info = source.optJSONObject("info") ?: source
+            for (key in listOf("value", "st_nr", "text", "content")) {
+                val raw = info.optString(key, "").trim()
+                if (raw.isNotBlank()) {
+                    return cleanContentText(raw).takeIf { it.isNotBlank() }
+                }
+            }
+            val sub = info.optJSONArray("sublist")
+            if (sub != null && sub.length() > 0) {
+                val joined = (0 until sub.length()).mapNotNull { index ->
+                    sub.optJSONObject(index)?.optString("text", "")?.trim()?.takeIf { it.isNotBlank() }
+                }.joinToString(" ")
+                if (joined.isNotBlank()) return cleanContentText(joined)
+            }
+        }
+        return null
     }
+
+    /** 从 content.json/content2.json/info.json 的 sublist 抽逐句原文与音频时间轴。 */
+    private fun nativeSublist(
+        json: JSONObject,
+        content2Json: String = "",
+        infoJson: String = "",
+    ): List<ReadSentence> {
+        val candidates = buildList {
+            add(json)
+            parseJsonObject(content2Json)?.let(::add)
+            parseInfoArray(infoJson)?.let(::add)
+        }
+        for (source in candidates) {
+            val sublist = source.optJSONObject("info")?.optJSONArray("sublist") ?: continue
+            if (sublist.length() == 0) continue
+            return (0 until sublist.length()).mapNotNull { index ->
+                val item = sublist.optJSONObject(index) ?: return@mapNotNull null
+                val text = item.optString("text", "").trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val begin = item.optString("begintime", "").toDoubleOrNull()
+                    ?: item.optDouble("begintime", 0.0)
+                val end = item.optString("endtime", "").toDoubleOrNull()
+                    ?: item.optDouble("endtime", 0.0)
+                ReadSentence(
+                    text = text,
+                    startMs = (begin * 1000).toLong().coerceAtLeast(0L),
+                    endMs = (end * 1000).toLong().coerceAtLeast(0L),
+                )
+            }
+        }
+        return emptyList()
+    }
+
+    private fun parseJsonObject(raw: String): JSONObject? = runCatching {
+        if (raw.isBlank()) null else JSONObject(raw)
+    }.getOrNull()
+
+    /** info.json 是 [{code_id:"value",code_value:"..."}]，转换成带 info 的临时对象。 */
+    private fun parseInfoArray(raw: String): JSONObject? = runCatching {
+        if (raw.isBlank()) return@runCatching null
+        val array = JSONArray(raw)
+        val value = (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            if (item.optString("code_id") == "value") item.optString("code_value") else null
+        }.firstOrNull { it.isNotBlank() } ?: return@runCatching null
+        JSONObject().put("info", JSONObject().put("value", value))
+    }.getOrNull()
+
+    private fun cleanContentText(raw: String): String =
+        raw.replace(Regex("<[^>]*>"), "").trim()
 
     /**
      * 只调用解析器（不映射为 UI 模型），返回**解析器原始题目数组**。

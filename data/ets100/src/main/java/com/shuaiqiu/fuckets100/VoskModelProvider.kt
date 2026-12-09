@@ -2,14 +2,20 @@ package com.shuaiqiu.fuckets100
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.vosk.Model
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicLong
 import java.util.zip.ZipInputStream
 
 /**
@@ -36,6 +42,17 @@ object VoskModelProvider {
         "https://ghfast.top/$MODEL_ASSET_URL",
     )
     private const val MIN_MODEL_ZIP_BYTES = 30L * 1024L * 1024L
+
+    // 与 docs/models/model-parts.json 保持一致；64 片并行下载，单线约 1.5MB/s。
+    private const val MODEL_TOTAL_BYTES = 41_205_931L
+    private const val MODEL_PART_COUNT = 64
+    private const val MODEL_PART_SIZE = 643_843L
+    private const val MODEL_PARTS_DIR = "model-parts"
+    private val MODEL_PART_BASE_URLS = listOf(
+        "https://fastly.jsdelivr.net/gh/zhaohairuiour/ets100-cloud@main/docs/models/parts",
+        "https://zhaohairuiour.github.io/ets100-cloud/models/parts",
+        "https://raw.githubusercontent.com/zhaohairuiour/ets100-cloud/main/docs/models/parts",
+    )
 
     private val mutex = Mutex()
 
@@ -72,7 +89,7 @@ object VoskModelProvider {
 
     private fun modelDir(context: Context): File = File(File(context.filesDir, "vosk"), "model-en-us")
 
-    private fun ensureInstalled(
+    private suspend fun ensureInstalled(
         context: Context,
         onProgress: ((Long, Long) -> Unit)?,
     ): File {
@@ -87,7 +104,12 @@ object VoskModelProvider {
         val zipFile = File(root, MODEL_FILE_NAME)
         if (!isUsableZip(zipFile)) {
             zipFile.delete()
-            downloadModel(root, zipFile, onProgress)
+            runCatching {
+                downloadModelParts(root, zipFile, onProgress)
+            }.onFailure {
+                // 分片源全部失败时退回整包源，避免用户卡死。
+                downloadModel(root, zipFile, onProgress)
+            }
         }
         require(isUsableZip(zipFile)) { "离线模型包不完整，请重试下载" }
 
@@ -125,6 +147,101 @@ object VoskModelProvider {
             modelDir.deleteRecursively()
             throw e
         }
+    }
+
+    private suspend fun downloadModelParts(
+        root: File,
+        target: File,
+        onProgress: ((Long, Long) -> Unit)?,
+    ) = coroutineScope {
+        val partsDir = File(root, MODEL_PARTS_DIR).apply { mkdirs() }
+        val progress = AtomicLong(
+            (0 until MODEL_PART_COUNT).sumOf { index ->
+                val part = File(partsDir, partName(index))
+                if (part.isFile && part.length() == partSize(index)) part.length() else 0L
+            }
+        )
+        onProgress?.invoke(progress.get(), MODEL_TOTAL_BYTES)
+        val permits = Semaphore(8)
+        val results = (0 until MODEL_PART_COUNT).map { index ->
+            async(Dispatchers.IO) {
+                permits.withPermit {
+                    downloadPart(partsDir, index, progress, onProgress)
+                }
+            }
+        }.awaitAll()
+        results.firstOrNull { it != null }?.let { throw it as Exception }
+
+        val assembled = File(root, "$MODEL_FILE_NAME.assembling")
+        assembled.delete()
+        FileOutputStream(assembled).buffered(64 * 1024).use { output ->
+            for (index in 0 until MODEL_PART_COUNT) {
+                val part = File(partsDir, partName(index))
+                val expected = partSize(index)
+                require(part.isFile && part.length() == expected) {
+                    "模型分片 ${partName(index)} 大小异常"
+                }
+                part.inputStream().buffered(64 * 1024).use { input -> input.copyTo(output) }
+            }
+        }
+        require(assembled.length() == MODEL_TOTAL_BYTES) {
+            "模型合并大小异常：${assembled.length()} / $MODEL_TOTAL_BYTES"
+        }
+        require(isUsableZip(assembled)) { "模型合并结果不是完整 ZIP" }
+        if (!assembled.renameTo(target)) {
+            assembled.copyTo(target, overwrite = true)
+            assembled.delete()
+        }
+        partsDir.deleteRecursively()
+        onProgress?.invoke(MODEL_TOTAL_BYTES, MODEL_TOTAL_BYTES)
+    }
+
+    private fun downloadPart(
+        partsDir: File,
+        index: Int,
+        progress: AtomicLong,
+        onProgress: ((Long, Long) -> Unit)?,
+    ): Exception? {
+        val target = File(partsDir, partName(index))
+        val expected = partSize(index)
+        if (target.isFile && target.length() == expected) return null
+        target.delete()
+        var lastError: Exception? = null
+
+        for (base in MODEL_PART_BASE_URLS) {
+            val url = "$base/${partName(index)}"
+            var downloadedInAttempt = 0L
+            val result = runCatching {
+                downloadUrl(url, target) { downloaded, _ ->
+                    val delta = downloaded - downloadedInAttempt
+                    if (delta > 0) {
+                        downloadedInAttempt = downloaded
+                        onProgress?.invoke(
+                            progress.addAndGet(delta).coerceAtMost(MODEL_TOTAL_BYTES),
+                            MODEL_TOTAL_BYTES,
+                        )
+                    }
+                }
+                require(target.isFile && target.length() == expected) {
+                    "模型分片 ${partName(index)} 下载不完整：${target.length()} / $expected"
+                }
+            }
+            if (result.isSuccess) return null
+            lastError = result.exceptionOrNull() as? Exception
+                ?: IllegalStateException(result.exceptionOrNull()?.message)
+            target.delete()
+        }
+        return IllegalStateException(
+            "模型分片 ${partName(index)} 下载失败：${lastError?.message ?: "网络不可用"}"
+        )
+    }
+
+    private fun partName(index: Int): String = "part-%03d".format(index)
+
+    private fun partSize(index: Int): Long = if (index == MODEL_PART_COUNT - 1) {
+        MODEL_TOTAL_BYTES - MODEL_PART_SIZE * (MODEL_PART_COUNT - 1)
+    } else {
+        MODEL_PART_SIZE
     }
 
     private fun downloadModel(
