@@ -26,7 +26,10 @@ object VoskModelProvider {
         "https://github.com/zhaohairuiour/ets100-cloud/releases/download/model-v1/vosk-model-small-en-us-0.15.zip"
     private const val MODEL_PAGES_URL =
         "https://zhaohairuiour.github.io/ets100-cloud/models/vosk-model-small-en-us-0.15.zip"
+    private const val MODEL_JSDELIVR_URL =
+        "https://fastly.jsdelivr.net/gh/zhaohairuiour/ets100-cloud@main/docs/models/vosk-model-small-en-us-0.15.zip"
     private val DOWNLOAD_URLS = listOf(
+        MODEL_JSDELIVR_URL,
         MODEL_ASSET_URL,
         MODEL_PAGES_URL,
         "https://ghproxy.net/$MODEL_ASSET_URL",
@@ -157,7 +160,7 @@ object VoskModelProvider {
     ) {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            connectTimeout = 20_000
+            connectTimeout = 15_000
             readTimeout = 60_000
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "Mozilla/5.0 ETS100")

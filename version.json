@@ -1,10 +1,10 @@
 {
-  "versionName": "2.3.0.7-local",
-  "versionCode": 31,
+  "versionName": "2.3.0.8-local",
+  "versionCode": 32,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.7-local/ets100-cloud-2.3.0.7-local.apk",
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.8-local/ets100-cloud-2.3.0.8-local.apk",
   "publishedAt": "2026-12-09",
-  "notes": "修复原文/材料不展示；模型下载改为 GitHub 直连优先，失败回退 Pages/ghproxy/ghfast；成绩每题写入本地 scores.json，提交时直接读取 JSON，不再依赖内存变量。"
+  "notes": "修复原文/材料不展示；离线模型不再内置，下载优先 jsDelivr CDN，回退 GitHub 直连/Pages/代理；成绩每题写入本地 scores.json，提交时直接读取 JSON。"
 }
