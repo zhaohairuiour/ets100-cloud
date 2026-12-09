@@ -463,7 +463,8 @@ internal suspend fun ets100GetHomeworkList(
                     contents = contents,
                     setType = setType,
                     pk = pk,
-                    resourceId = resourceId
+                    resourceId = resourceId,
+                    setId = struct?.optString("set_id", "").orEmpty()
                 ))
             }
 

@@ -7,7 +7,7 @@ import java.io.File
 /**
  * 做题模式的听力音频定位：
  * 云端试卷解压目录里，content.json 的 info.audio 指向 material/ 下的音频文件。
- * 这里按 section 的 `info.value` 原文做唯一匹配，避免把别的包音频配错。
+ * 先按 section 原文匹配；合并卷没有原文时按 group_name / 逐句 readText 兜底。
  */
 object PracticeAudioResolver {
 
@@ -15,14 +15,13 @@ object PracticeAudioResolver {
         context: Context,
         source: PaperSource.Cloud,
         sectionText: String?,
+        groupName: String = "",
+        questionText: String = "",
     ): File? {
         val cacheDir = PaperSourceExporter.cloudCacheDirectory(context, source)
         if (!cacheDir.isDirectory) return null
-
-        val expected = sectionText
-            ?.replace(Regex("<[^>]*>"), "")
-            ?.trim()
-            .orEmpty()
+        val expected = clean(sectionText)
+        val readText = clean(questionText)
 
         var matched: File? = null
         var matchCount = 0
@@ -33,26 +32,26 @@ object PracticeAudioResolver {
             val dir = File(cacheDir, zipName.removeSuffix(".zip"))
             if (!dir.isDirectory) return@forEach
 
-            val info = runCatching {
-                JSONObject(File(dir, "content.json").readText(Charsets.UTF_8))
-                    .optJSONObject("info")
-            }.getOrNull()
+            val info = readInfo(dir)
+            val value = clean(info?.optString("value", ""))
+            val title = clean(info?.optString("title", ""))
+            val subTexts = readSubTexts(info)
 
-            if (expected.isNotEmpty() && info != null) {
-                val value = info.optString("value", "")
-                    .replace(Regex("<[^>]*>"), "")
-                    .trim()
-                if (value != expected) return@forEach
+            val materialMatch = when {
+                expected.isNotEmpty() -> value == expected
+                readText.isNotEmpty() -> value == readText || subTexts.any { it == readText }
+                groupName.isNotBlank() -> content.groupName == groupName && (title.isBlank() || title == groupName)
+                else -> true
             }
+            if (!materialMatch) return@forEach
 
             val audioName = info?.optString("audio", "").orEmpty()
-            val audio = if (audioName.isNotBlank()) {
-                File(dir, "material/$audioName")
-            } else {
-                File(dir, "material/content.mp3")
+            val audio = when {
+                audioName.isBlank() -> File(dir, "material/content.mp3")
+                audioName.startsWith("http") -> null
+                else -> File(dir, "material/${audioName.substringAfterLast('/')}")
             }
-
-            if (audio.isFile && audio.length() > 0) {
+            if (audio != null && audio.isFile && audio.length() > 0) {
                 matched = audio
                 matchCount++
             }
@@ -61,4 +60,18 @@ object PracticeAudioResolver {
         // 多个包命中同一段材料时不猜，宁可不放音频。
         return if (matchCount == 1) matched else null
     }
+
+    private fun readInfo(dir: File): JSONObject? = runCatching {
+        JSONObject(File(dir, "content.json").readText(Charsets.UTF_8)).optJSONObject("info")
+    }.getOrNull()
+
+    private fun readSubTexts(info: JSONObject?): List<String> {
+        val list = info?.optJSONArray("sublist") ?: return emptyList()
+        return (0 until list.length()).mapNotNull { index ->
+            clean(list.optJSONObject(index)?.optString("text", ""))
+        }
+    }
+
+    private fun clean(value: String?): String =
+        value.orEmpty().replace(Regex("<[^>]*>"), "").trim()
 }

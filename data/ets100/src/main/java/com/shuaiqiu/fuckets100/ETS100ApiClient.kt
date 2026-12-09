@@ -253,7 +253,8 @@ object ETS100ApiClient {
         val contents: List<HomeworkContent>,
         val setType: Int = 0,
         val pk: Int = 0,
-        val resourceId: String = ""
+        val resourceId: String = "",
+        val setId: String = ""
     )
 
     data class HomeworkContent(

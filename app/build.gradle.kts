@@ -37,8 +37,13 @@ android {
         applicationId = "com.shuaiqiu.fuckets100"
         minSdk = 26
         targetSdk = 37
-        versionCode = 28
-        versionName = "2.3.0.4-fix"
+        versionCode = 30
+        versionName = "2.3.0.6-local"
+
+        // Vosk 原生库与模型仅随 arm64 发布，避免 APK 中包含无用 ABI。
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "EXPECTED_SIGNATURE_SHA256", "\"$expectedSignatureSha256\"")
@@ -75,6 +80,10 @@ android {
                 "proguard-rules.pro"
             )
         }
+    }
+    androidResources {
+        // 模型 zip 已压缩，禁止 aapt2 二次压缩，保证 assets.open 流式解压稳定。
+        noCompress += "zip"
     }
     packaging {
         resources {

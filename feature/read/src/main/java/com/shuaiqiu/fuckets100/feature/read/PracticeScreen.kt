@@ -2,6 +2,7 @@ package com.shuaiqiu.fuckets100.feature.read
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
@@ -15,6 +16,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -38,12 +41,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -61,18 +66,29 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.shuaiqiu.fuckets100.ETS100AnswerReader
+import com.shuaiqiu.fuckets100.ETS100PracticeSubmitter
+import com.shuaiqiu.fuckets100.LocalSpeechEvaluator
+import com.shuaiqiu.fuckets100.LocalSpeechScore
 import com.shuaiqiu.fuckets100.PaperSource
+import com.shuaiqiu.fuckets100.PracticeAnswer
 import com.shuaiqiu.fuckets100.PracticeAudioResolver
+import com.shuaiqiu.fuckets100.PracticeImageResolver
+import com.shuaiqiu.fuckets100.PracticeSubmitResult
+import com.shuaiqiu.fuckets100.VoskModelProvider
 import com.shuaiqiu.fuckets100.core.designsystem.ExpressiveScaffold
 import com.shuaiqiu.fuckets100.core.designsystem.FeThinDivider
 import com.shuaiqiu.fuckets100.core.designsystem.TonalCard
@@ -80,8 +96,10 @@ import com.shuaiqiu.fuckets100.core.designsystem.TopBarBackButton
 import com.shuaiqiu.fuckets100.core.designsystem.expressiveTopAppBarColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.roundToInt
 
 private const val MAX_RECORD_SECONDS = 90
 private const val MIN_RECORD_BYTES = 2_000L
@@ -123,6 +141,155 @@ internal fun PracticeScreen(
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     val selections = remember { mutableStateMapOf<String, Int>() }
     val recordings = remember { mutableStateMapOf<Int, String>() }
+    val scores = remember { mutableStateMapOf<Int, LocalSpeechScore>() }
+    val scoringEntries = remember { mutableStateMapOf<Int, Boolean>() }
+    val scoreTokens = remember { mutableStateMapOf<Int, Int>() }
+    val scoreFailures = remember { mutableStateMapOf<Int, Boolean>() }
+    var scoringMessage by remember { mutableStateOf("") }
+    var submitting by remember { mutableStateOf(false) }
+    var submitMessage by remember { mutableStateOf("") }
+    var submitError by remember { mutableStateOf<String?>(null) }
+    var submitResult by remember { mutableStateOf<PracticeSubmitResult?>(null) }
+    var showSubmitConfirm by remember { mutableStateOf(false) }
+    var modelReady by remember { mutableStateOf(VoskModelProvider.isReady(context)) }
+    var modelProgress by remember { mutableStateOf<Pair<Long, Long>?>(null) }
+    var modelError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    fun prepareModel() {
+        if (modelReady) return
+        modelError = null
+        scope.launch {
+            runCatching {
+                VoskModelProvider.prepare(context) { downloaded, total ->
+                    scope.launch { modelProgress = downloaded to total }
+                }
+            }.onSuccess {
+                modelReady = true
+                modelProgress = null
+            }.onFailure {
+                modelError = it.message ?: "离线模型下载失败"
+                modelProgress = null
+            }
+        }
+    }
+
+    fun targetTextFor(entry: PracticeEntry): String {
+        if (entry.question.readText.isNotBlank()) return entry.question.readText.trim()
+        val text = entry.question.question.trim()
+        return if (text.isNotBlank() && text != "模仿朗读原文") {
+            text
+        } else {
+            entry.question.originalText?.trim().orEmpty()
+        }
+    }
+
+    fun isReadable(entry: PracticeEntry): Boolean {
+        val category = entry.section.category.lowercase()
+        val typeName = entry.section.typeName
+        return category.contains("read") ||
+            typeName.contains("跟读") || typeName.contains("朗读") ||
+            typeName.contains("模仿") || typeName.contains("单词")
+    }
+
+    fun categoryHintFor(entry: PracticeEntry, targetText: String): String {
+        val words = com.shuaiqiu.fuckets100.SpeechTextAligner.normalize(targetText)
+        return if (words.size <= 2 && entry.section.typeName.contains("单词")) {
+            "read_word"
+        } else {
+            "read_sentence"
+        }
+    }
+
+    fun scoreRecording(entryIndex: Int, file: File) {
+        if (scoringEntries.isNotEmpty()) return
+        val entry = entries[entryIndex]
+        if (!isReadable(entry)) {
+            Toast.makeText(context, "该题型暂不支持本地朗读评测", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val target = targetTextFor(entry)
+        if (target.isBlank()) {
+            Toast.makeText(context, "缺少朗读原文，无法评测", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val token = (scoreTokens[entryIndex] ?: 0) + 1
+        scoreTokens[entryIndex] = token
+        scoringEntries[entryIndex] = true
+        scoringMessage = "正在加载本地声学模型"
+        scope.launch {
+            try {
+                val score = LocalSpeechEvaluator.evaluate(
+                    context = context,
+                    audioFile = file,
+                    targetText = target,
+                    categoryHint = categoryHintFor(entry, target),
+                    onModelProgress = { downloaded, total ->
+                        scope.launch { modelProgress = downloaded to total }
+                    },
+                )
+                if (scoreTokens[entryIndex] == token) {
+                    if (score.isEmpty) {
+                        scoreFailures[entryIndex] = true
+                        scoringMessage = "未识别到有效语音，请重录"
+                    } else {
+                        scoreFailures.remove(entryIndex)
+                        scores[entryIndex] = score
+                        scoringMessage = ""
+                    }
+                }
+            } catch (e: Exception) {
+                if (scoreTokens[entryIndex] == token) {
+                    scoreFailures[entryIndex] = true
+                    scoringMessage = e.message ?: "本地评测失败"
+                }
+            } finally {
+                if (scoreTokens[entryIndex] == token) {
+                    scoringEntries.remove(entryIndex)
+                    if (scoringEntries.isEmpty()) scoringMessage = ""
+                }
+            }
+        }
+    }
+
+    fun submitPractice() {
+        if (submitting) return
+        if (entries.indices.any { recordings[it] == null || scores[it]?.isEmpty != false }) {
+            submitError = "仍有题目缺少录音或本地评分，请检查后再提交"
+            return
+        }
+        val answers = entries.indices.map { entryIndex ->
+            val score = scores[entryIndex]
+                ?: throw IllegalStateException("第 ${entryIndex + 1} 题尚未完成本地评测")
+            val target = targetTextFor(entries[entryIndex])
+            PracticeAnswer(
+                globalIndex = entryIndex,
+                targetText = target,
+                audioPath = recordings[entryIndex]
+                    ?: throw IllegalStateException("第 ${entryIndex + 1} 题缺少录音"),
+                useTimeSeconds = maxOf(3, score.durationSeconds.roundToInt()),
+                score = score,
+            )
+        }
+        submitting = true
+        submitMessage = "准备提交"
+        submitError = null
+        scope.launch {
+            val result = ETS100PracticeSubmitter.submit(
+                context = context,
+                paper = paper,
+                answers = answers,
+                onProgress = { message -> submitMessage = message },
+            )
+            result.onSuccess {
+                submitResult = it
+                submitting = false
+            }.onFailure {
+                submitError = it.message ?: "提交失败"
+                submitting = false
+            }
+        }
+    }
 
     fun recordingFile(entryIndex: Int): File {
         val folder = File(
@@ -139,7 +306,7 @@ internal fun PracticeScreen(
         playingKey = null
     }
 
-    fun play(file: File, key: String) {
+    fun play(file: File, key: String, startMs: Long = 0L, endMs: Long = 0L) {
         stopPlayback()
         val mp = MediaPlayer()
         runCatching {
@@ -150,10 +317,22 @@ internal fun PracticeScreen(
                 if (player === it) player = null
             }
             mp.prepare()
+            if (startMs > 0) mp.seekTo(startMs.toInt())
             mp.start()
         }.onSuccess {
             player = mp
             playingKey = key
+            if (endMs > startMs) {
+                scope.launch {
+                    while (player === mp && playingKey == key) {
+                        delay(40)
+                        if (mp.currentPosition >= endMs) {
+                            if (player === mp) stopPlayback()
+                            break
+                        }
+                    }
+                }
+            }
         }.onFailure {
             mp.release()
             Toast.makeText(context, "音频无法播放", Toast.LENGTH_SHORT).show()
@@ -172,6 +351,8 @@ internal fun PracticeScreen(
             val file = recordingFile(entryIndex)
             if (file.isFile && file.length() > MIN_RECORD_BYTES) {
                 recordings[entryIndex] = file.absolutePath
+                scores.remove(entryIndex)
+                scoreRecording(entryIndex, file)
             } else {
                 file.delete()
                 Toast.makeText(context, "录音过短，请重试", Toast.LENGTH_SHORT).show()
@@ -182,6 +363,11 @@ internal fun PracticeScreen(
     fun startRecording(entryIndex: Int) {
         if (recordingIndex >= 0) stopRecording()
         stopPlayback()
+        scores.remove(entryIndex)
+        scoreTokens[entryIndex] = (scoreTokens[entryIndex] ?: 0) + 1
+        scoringEntries.remove(entryIndex)
+        scoreFailures.remove(entryIndex)
+        scoringMessage = ""
         val file = recordingFile(entryIndex)
         file.parentFile?.mkdirs()
         file.delete()
@@ -248,10 +434,21 @@ internal fun PracticeScreen(
     }
 
     LaunchedEffect(Unit) {
+        if (!VoskModelProvider.isReady(context)) prepareModel()
         entries.indices.forEach { entryIndex ->
             val file = recordingFile(entryIndex)
             if (file.isFile && file.length() > MIN_RECORD_BYTES) {
                 recordings[entryIndex] = file.absolutePath
+            }
+        }
+    }
+
+    LaunchedEffect(index, recordings[index], scoringEntries[index], scoringEntries.size) {
+        if (recordingIndex < 0 && scoringEntries.isEmpty() &&
+            scoreFailures[index] != true
+        ) {
+            recordings[index]?.let { path ->
+                if (scores[index] == null) scoreRecording(index, File(path))
             }
         }
     }
@@ -271,10 +468,54 @@ internal fun PracticeScreen(
     }
 
     val entry = entries[index]
-    val promptAudio by produceState<File?>(initialValue = null, cloudSource, entry.section) {
+    val promptAudio by produceState<File?>(
+        initialValue = null,
+        cloudSource,
+        entry.section,
+        entry.question.readText,
+    ) {
         value = withContext(Dispatchers.IO) {
             cloudSource?.let {
-                PracticeAudioResolver.resolve(context, it, entry.section.originalContent)
+                PracticeAudioResolver.resolve(
+                    context = context,
+                    source = it,
+                    sectionText = entry.section.originalContent,
+                    groupName = entry.section.typeName,
+                    questionText = entry.question.readText,
+                )
+            }
+        }
+    }
+
+    val promptImage by produceState<ImageBitmap?>(
+        initialValue = null,
+        cloudSource,
+        entry.section,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            cloudSource?.let {
+                PracticeImageResolver.resolve(
+                    context = context,
+                    source = it,
+                    sectionText = entry.section.originalContent,
+                    groupName = entry.section.typeName,
+                    questionText = entry.question.readText,
+                )?.let(::decodePracticeImage)
+            }
+        }
+    }
+
+    LaunchedEffect(index, promptAudio) {
+        if (recordingIndex < 0) {
+            stopPlayback()
+            delay(220)
+            promptAudio?.let {
+                play(
+                    file = it,
+                    key = "prompt",
+                    startMs = entry.question.readStartMs,
+                    endMs = entry.question.readEndMs,
+                )
             }
         }
     }
@@ -324,6 +565,14 @@ internal fun PracticeScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            if (!modelReady) {
+                ModelDownloadCard(
+                    progress = modelProgress,
+                    error = modelError,
+                    onRetry = { prepareModel() },
+                )
+            }
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     shape = RoundedCornerShape(50),
@@ -355,6 +604,8 @@ internal fun PracticeScreen(
                 }
             }
 
+            promptImage?.let { PromptImageCard(it) }
+
             if (promptAudio != null) {
                 PromptAudioCard(
                     playing = playingKey == "prompt",
@@ -381,7 +632,8 @@ internal fun PracticeScreen(
                         selections = selections,
                         enabled = recordingIndex < 0,
                     )
-                    if (entry.question.formattedOriginalText.isNotBlank() &&
+                    if (entry.question.readText.isBlank() &&
+                        entry.question.formattedOriginalText.isNotBlank() &&
                         entry.question.formattedOriginalText != entry.question.question
                     ) {
                         FeThinDivider(Modifier.padding(vertical = 4.dp))
@@ -413,6 +665,37 @@ internal fun PracticeScreen(
                     }
                 },
             )
+
+            when {
+                scoringEntries[index] == true -> {
+                    TonalCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text("本地评测中", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    scoringMessage.ifBlank { "首次使用需解压离线模型，请稍候" },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+                scores[index] != null -> LocalScoreCard(score = scores[index]!!)
+                scoringMessage.isNotBlank() -> {
+                    Text(
+                        text = scoringMessage,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                else -> Unit
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -447,7 +730,7 @@ internal fun PracticeScreen(
             }
 
             Text(
-                text = "录音保存在本机，可逐题回放核对；本页不显示标准答案。",
+                text = "录音仅在本机做声学评测，点击提交才上传 ETS100；本页不显示标准答案。",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -457,32 +740,196 @@ internal fun PracticeScreen(
     }
 
     if (showSummary) {
-        val answered = entries.indices.count { entryIndex ->
-            recordings.containsKey(entryIndex) ||
-                selections.keys.any { it.startsWith("$entryIndex:") }
-        }
+        val allRecorded = entries.indices.all { recordings.containsKey(it) }
+        val allScored = entries.indices.all { scores[it]?.isEmpty == false }
+        val allReadable = entries.indices.all { isReadable(entries[it]) }
+        val scored = entries.indices.mapNotNull { scores[it] }.filter { !it.isEmpty }
+        val averageStandard = if (scored.isEmpty()) 0.0 else scored.map { it.standardScore }.average()
+        val averageReal = if (scored.isEmpty()) 0.0 else scored.map { it.realScore }.average()
         AlertDialog(
             onDismissRequest = { showSummary = false },
             title = { Text("本次做题完成") },
             text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("共 ${entries.size} 题；已录音 ${recordings.size} 题，已本地评测 ${scored.size} 题。")
+                    if (allScored) {
+                        Text(
+                            "本地平均 ${formatScore(averageStandard)} / 5（折合 ${(averageReal * 100).roundToInt()}）。",
+                        )
+                    }
+                    Text(
+                        "提交会把真实录音与本地声学评分写入 ETS100，并覆盖该作业本次成绩；" +
+                            "本地分不是讯飞 ISE 原分。",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (!allReadable) {
+                        Text(
+                            "当前试卷包含非朗读题，暂不支持整卷回传。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    } else if (!allRecorded || !allScored) {
+                        Text(
+                            "完成全部题目录音并等待本地评测后，才可提交整卷。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSummary = false
+                        showSubmitConfirm = true
+                    },
+                    enabled = allRecorded && allScored && allReadable && !submitting,
+                ) {
+                    Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("提交到 ETS100")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSummary = false }) { Text("继续检查") }
+            },
+        )
+    }
+
+    if (showSubmitConfirm) {
+        AlertDialog(
+            onDismissRequest = { showSubmitConfirm = false },
+            title = { Text("确认回传官方") },
+            text = {
                 Text(
-                    "共 ${entries.size} 题，已作答 $answered 题，录音 ${recordings.size} 条。\n\n" +
-                        "录音保存在应用私有目录，可继续逐题回放核对。本模式不向 ETS100 提交作业。"
+                    "将通过你的 ETS100 登录账号上传 ${entries.size} 条真实录音和本地评分 XML，" +
+                        "并终审提交本作业。该操作会覆盖此作业当前成绩，且不可在客户端撤回。",
                 )
             },
             confirmButton = {
-                TextButton(onClick = { showSummary = false }) { Text("继续检查") }
+                Button(onClick = {
+                    showSubmitConfirm = false
+                    stopPlayback()
+                    submitPractice()
+                }) { Text("确认提交") }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        showSummary = false
-                        stopPlayback()
-                        onBack()
-                    }
-                ) { Text("退出") }
+                TextButton(onClick = { showSubmitConfirm = false }) { Text("取消") }
             },
         )
+    }
+
+    if (submitting) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("正在回传 ETS100") },
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(submitMessage.ifBlank { "处理中" })
+                }
+            },
+            confirmButton = {},
+        )
+    }
+
+    submitError?.let { error ->
+        AlertDialog(
+            onDismissRequest = { submitError = null },
+            title = { Text("回传失败") },
+            text = { Text(error) },
+            confirmButton = {
+                TextButton(onClick = { submitError = null }) { Text("知道了") }
+            },
+        )
+    }
+
+    submitResult?.let { result ->
+        AlertDialog(
+            onDismissRequest = { submitResult = null; onBack() },
+            title = { Text("已提交 ETS100") },
+            text = {
+                Text(
+                    "已上传 ${result.uploadedCount} 题。官方作业分：${formatScore(result.homeworkPoint)} / 100；" +
+                        "本地均分折合 ${(result.averageRealScore * 100).roundToInt()}。",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { submitResult = null; onBack() }) { Text("完成") }
+            },
+        )
+    }
+
+}
+
+@Composable
+private fun ModelDownloadCard(
+    progress: Pair<Long, Long>?,
+    error: String?,
+    onRetry: () -> Unit,
+) {
+    TonalCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("离线评测模型", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    if (error == null) "后台下载 · 约 40MB" else "下载失败",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (error == null) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.error,
+                )
+            }
+            if (error == null) {
+                val downloaded = progress?.first ?: 0L
+                val total = progress?.second ?: 0L
+                LinearProgressIndicator(
+                    progress = {
+                        if (total > 0) (downloaded.toFloat() / total).coerceIn(0f, 1f) else 0f
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    if (total > 0) {
+                        "正在下载 ${(downloaded * 100 / total)}% · 首次使用自动准备"
+                    } else {
+                        "正在连接 GitHub 下载源（支持代理回退）"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    error,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Button(onClick = onRetry) { Text("重试下载") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PromptImageCard(bitmap: ImageBitmap) {
+    TonalCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text("题目配图", style = MaterialTheme.typography.labelMedium)
+            Image(
+                bitmap = bitmap,
+                contentDescription = "题目配图",
+                modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
+                contentScale = ContentScale.Fit,
+            )
+        }
     }
 }
 
@@ -494,8 +941,13 @@ private fun QuestionBody(
     enabled: Boolean,
 ) {
     val question = entry.question
+    val promptText = if (question.readText.isNotBlank() && question.question == "模仿朗读原文") {
+        question.readText
+    } else {
+        question.question
+    }
     Text(
-        text = question.question.ifBlank { entry.section.title.ifBlank { "第 ${entryIndex + 1} 题" } },
+        text = promptText.ifBlank { entry.section.title.ifBlank { "第 ${entryIndex + 1} 题" } },
         style = MaterialTheme.typography.bodyLarge,
         fontWeight = FontWeight.Medium,
     )
@@ -582,9 +1034,9 @@ private fun PromptAudioCard(
             )
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("听力音频", style = MaterialTheme.typography.titleSmall)
+                Text("本题原声", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "来自题目资源包",
+                    if (playing) "正在自动/手动播放，可随时停止" else "进入本题自动播放，也可手动重播",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -593,6 +1045,69 @@ private fun PromptAudioCard(
                 Text(if (playing) "停止" else "播放")
             }
         }
+    }
+}
+
+@Composable
+private fun LocalScoreCard(score: LocalSpeechScore) {
+    TonalCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                ) {
+                    Text(
+                        "本地评测",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text("声学对齐 + 离线识别", style = MaterialTheme.typography.labelSmall)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "${formatScore(score.standardScore)} / 5",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            LinearProgressIndicator(
+                progress = { (score.standardScore / 5.0).toFloat().coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ScoreMetric("准确度", score.accuracyScore)
+                ScoreMetric("流利度", score.fluencyScore)
+                ScoreMetric("完整度", score.integrityScore)
+            }
+            Text(
+                "折合 ${(score.realScore * 100).roundToInt()} / 100；语速 ${score.wordsPerMinute} 词/分。" +
+                    "本地估计，不等同于讯飞 ISE 原分。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (score.recognizedText.isNotBlank()) {
+                Text(
+                    "识别：${score.recognizedText.take(120)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScoreMetric(label: String, value: Double) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${formatScore(value)} / 5", style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -646,7 +1161,7 @@ private fun RecordingCard(
                 )
                 Text(
                     text = if (isRecording) "再次点击可停止（最长 ${MAX_RECORD_SECONDS}s）"
-                    else "使用你自己的声音作答，录音不会上传",
+                    else "真实录音；本地评测，提交作业时才上传官方",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -702,3 +1217,12 @@ private fun formatSeconds(seconds: Int): String {
 
 private fun formatScore(score: Double): String =
     if (score % 1.0 == 0.0) score.toInt().toString() else "%.1f".format(score)
+
+private fun decodePracticeImage(file: File): ImageBitmap? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.absolutePath, bounds)
+    var sample = 1
+    while (bounds.outWidth / sample > 1200 || bounds.outHeight / sample > 1200) sample *= 2
+    val options = BitmapFactory.Options().apply { inSampleSize = sample }
+    BitmapFactory.decodeFile(file.absolutePath, options)?.asImageBitmap()
+}.getOrNull()

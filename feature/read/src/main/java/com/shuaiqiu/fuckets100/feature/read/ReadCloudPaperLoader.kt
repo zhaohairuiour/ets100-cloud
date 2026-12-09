@@ -70,7 +70,12 @@ internal suspend fun downloadAndParseCloudPaper(
             status = status,
             homeworkIdentity = cloudHomeworkIdentity(homeworkInfo),
             baseUrl = cloudBaseUrl,
-            contents = homeworkInfo.contents.map { CloudContent(it.groupName, it.url) },
+            contents = homeworkInfo.contents.map {
+                CloudContent(it.groupName, it.url, it.realId)
+            },
+            homeworkId = homeworkInfo.id,
+            resourceId = homeworkInfo.resourceId,
+            setId = homeworkInfo.setId,
         )
         sourceOnlyPaper = ETS100AnswerReader.Paper(
             paperId = cacheKey.hashCode().toLong(),
@@ -190,7 +195,12 @@ internal suspend fun downloadAndParseCloudPaper(
                 status = status,
                 homeworkIdentity = cloudHomeworkIdentity(homeworkInfo),
                 baseUrl = cloudBaseUrl,
-                contents = homeworkInfo.contents.map { CloudContent(it.groupName, it.url) },
+                contents = homeworkInfo.contents.map {
+                    CloudContent(it.groupName, it.url, it.realId)
+                },
+                homeworkId = homeworkInfo.id,
+                resourceId = homeworkInfo.resourceId,
+                setId = homeworkInfo.setId,
             )
         )
         return CloudPaperResult.Success(paper)

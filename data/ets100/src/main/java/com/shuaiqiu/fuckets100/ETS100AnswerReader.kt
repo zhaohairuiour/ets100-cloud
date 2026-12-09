@@ -93,6 +93,13 @@ object ETS100AnswerReader {
     /** 卷面完整性对账结果，见 [PaperIntegrity]。 */
     typealias PaperIntegrity = com.shuaiqiu.fuckets100.PaperIntegrity
 
+    /** 朗读题逐句信息：文本 + 资源包音频时间轴。 */
+    data class ReadSentence(
+        val text: String,
+        val startMs: Long = 0L,
+        val endMs: Long = 0L,
+    )
+
     /**
      * 分区数据类
      *
@@ -119,6 +126,9 @@ object ETS100AnswerReader {
         val questionText: String,       // 题目文本
         val answers: List<String>,      // 答案列表
         val originalText: String?,      // 原始文本内容
+        val readText: String = "",       // 朗读题逐句原文（优先于原文段落）
+        val readStartMs: Long = 0L,      // 逐句音频起点
+        val readEndMs: Long = 0L,        // 逐句音频终点
         val category: String = "",       // category 分类
         val displayOrder: Int? = null,
         val content: AnswerContent = AnswerContent.Reading(""),  // 用于UI显示
@@ -553,6 +563,7 @@ object ETS100AnswerReader {
         content2Json: String = "",
     ): Pair<List<Question>, String?> {
         val originalContent = nativeOriginalContent(json)
+        val sublist = nativeSublist(json)
         val native = parseContentNative(json, infoJson, content2Json)
         val questions = mapNativeQuestions(
             native = native,
@@ -562,6 +573,7 @@ object ETS100AnswerReader {
             typeName = typeName,
             sectionCaption = sectionCaption,
             originalContent = originalContent,
+            readSublist = sublist,
         )
         return Pair(questions, originalContent)
     }
@@ -572,6 +584,22 @@ object ETS100AnswerReader {
         ?.takeIf { it.isNotBlank() }
         ?.replace(Regex("<[^>]*>"), "")
         ?.trim()
+
+    /** 从 content.json 的 info.sublist 抽逐句原文与音频时间轴。 */
+    private fun nativeSublist(json: JSONObject): List<ReadSentence> {
+        val sublist = json.optJSONObject("info")?.optJSONArray("sublist") ?: return emptyList()
+        return (0 until sublist.length()).mapNotNull { index ->
+            val item = sublist.optJSONObject(index) ?: return@mapNotNull null
+            val text = item.optString("text", "").trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val begin = item.optString("begintime", "").toDoubleOrNull() ?: 0.0
+            val end = item.optString("endtime", "").toDoubleOrNull() ?: 0.0
+            ReadSentence(
+                text = text,
+                startMs = (begin * 1000).toLong().coerceAtLeast(0L),
+                endMs = (end * 1000).toLong().coerceAtLeast(0L),
+            )
+        }
+    }
 
     /**
      * 只调用解析器（不映射为 UI 模型），返回**解析器原始题目数组**。
@@ -627,6 +655,7 @@ object ETS100AnswerReader {
         typeName: String,
         sectionCaption: String,
         originalContent: String?,
+        readSublist: List<ReadSentence> = emptyList(),
         scoreOf: ((Int) -> Double?)? = null,
     ): List<Question> {
         val questions = (0 until native.length()).mapNotNull { index ->
@@ -647,6 +676,19 @@ object ETS100AnswerReader {
                 collectorType.contains("fill") && nativeQuestion.isBlank() -> "第${displayOrder}题"
                 else -> nativeQuestion
             }
+            val readingLike = category.contains("read") ||
+                typeName.contains("跟读") || typeName.contains("朗读") ||
+                typeName.contains("模仿") || typeName.contains("单词")
+            val subSentence = readSublist.getOrNull(index)
+            val readText = if (readingLike) {
+                subSentence?.text
+                    ?: nativeQuestion.takeIf { it.isNotBlank() && it != "模仿朗读原文" }
+                    ?: originalContent.orEmpty()
+            } else {
+                ""
+            }
+            val readStartMs = if (readingLike) subSentence?.startMs ?: 0L else 0L
+            val readEndMs = if (readingLike) subSentence?.endMs ?: 0L else 0L
             val answers = if (isChooseLike) {
                 val lines = buildList {
                     addAll(options)
@@ -688,6 +730,9 @@ object ETS100AnswerReader {
                 questionText = questionText,
                 answers = answers,
                 originalText = questionOriginalText,
+                readText = readText,
+                readStartMs = readStartMs,
+                readEndMs = readEndMs,
                 category = category,
                 displayOrder = displayOrder,
                 content = answerContent,

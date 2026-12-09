@@ -1,10 +1,10 @@
 {
-  "versionName": "2.3.0.5-local",
-  "versionCode": 29,
+  "versionName": "2.3.0.6-local",
+  "versionCode": 30,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.5-local/ets100-cloud-2.3.0.5-local.apk",
-  "publishedAt": "2026-12-08",
-  "notes": "做题页接入本地声学评测：Vosk 离线英文模型逐题评分，显示“本地评测”，不冒充讯飞 ISE 原分；录音结束自动评测，已有录音切题自动补评。新增“提交到 ETS100”：真实录音与本地评分 XML 经 OSS 上传，按官方 sync-v2 / set-use-time / report-score 流程终审回传；提交前明确提示会覆盖该作业成绩。versionCode 29，arm64-v8a。"
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.6-local/ets100-cloud-2.3.0.6-local.apk",
+  "publishedAt": "2026-12-09",
+  "notes": "做题页每题自动播放原声并保留播放按钮；新增题目配图展示（短文复述等）；Vosk 离线模型移出 APK，首次做题后台从 GitHub（ghproxy/ghfast 回退）下载约 40MB；APK 80.6MB→39.4MB。"
 }

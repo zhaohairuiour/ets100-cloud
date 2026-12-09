@@ -189,12 +189,16 @@ object ReadPageStateStore {
             .put("status", status)
             .put("homeworkIdentity", homeworkIdentity)
             .put("baseUrl", baseUrl)
+            .put("homeworkId", homeworkId)
+            .put("resourceId", resourceId)
+            .put("setId", setId)
             .put("contents", JSONArray().also { array ->
                 contents.forEach { content ->
                     array.put(
                         JSONObject()
                             .put("groupName", content.groupName)
                             .put("url", content.url)
+                            .put("realId", content.realId)
                     )
                 }
             })
@@ -227,10 +231,17 @@ object ReadPageStateStore {
                 contents = json.optJSONArray("contents")?.let { array ->
                     (0 until array.length()).mapNotNull { index ->
                         array.optJSONObject(index)?.let { content ->
-                            CloudContent(content.optString("groupName"), content.optString("url"))
+                            CloudContent(
+                                content.optString("groupName"),
+                                content.optString("url"),
+                                content.optString("realId"),
+                            )
                         }
                     }
-                }.orEmpty()
+                }.orEmpty(),
+                homeworkId = json.optString("homeworkId"),
+                resourceId = json.optString("resourceId"),
+                setId = json.optString("setId"),
             )
             else -> null
         }

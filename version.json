@@ -1,10 +1,10 @@
 {
-  "versionName": "2.3.0.4-fix",
-  "versionCode": 28,
+  "versionName": "2.3.0.6-local",
+  "versionCode": 30,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.4-fix/ets100-cloud-2.3.0.4-fix.apk",
-  "publishedAt": "2026-12-07",
-  "notes": "新增“做题”入口：试卷详情页顶部可进入逐题作答，支持题干/选项、题目资源包听力播放、真实录音（麦克风权限）、逐题回放、进度与完成统计；作答页不显示标准答案，录音仅保存在本机。"
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.6-local/ets100-cloud-2.3.0.6-local.apk",
+  "publishedAt": "2026-12-09",
+  "notes": "做题页每题自动播放原声并保留播放按钮；新增题目配图展示（短文复述等）；Vosk 离线模型移出 APK，首次做题后台从 GitHub（ghproxy/ghfast 回退）下载约 40MB；APK 80.6MB→39.4MB。"
 }
