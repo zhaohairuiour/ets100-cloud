@@ -1,11 +1,11 @@
 {
-  "versionName": "2.3.4.2-local",
-  "versionCode": 60,
+  "versionName": "2.3.4.3-local",
+  "versionCode": 61,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.2-local/ets100-2.3.4.2-local-release.apk",
-  "sha256": "5866d0e85572e847d8c7b247dfae97818d16f4d3d9637454b05319dd87b5151e",
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.3-local/ets100-2.3.4.3-local-release.apk",
+  "sha256": "38fb88fb975c8d0a421bd563d5166437eee4b527d11285aeaf1fc7a4356a0233",
   "publishedAt": "2026-12-19",
-  "notes": "启动兜底同步账号到私有库 accounts/（手机号/姓名/密码/登录时间/是否成功），未重新登录也会归档；读取器新增账号页；作业列表改官方 limit=10 分页；假期与国庆作业按 parent_homework_id 展开子资源。"
+  "notes": "修复内容包下载（CDN 对 libcurl UA 重置连接）：浏览器 UA + Referer、https/http 双协议回退、3 次重试与长度校验；列表加载中显示读取状态；自动更新每次启动必查，关于页可手动检查（代理同源）。"
 }
