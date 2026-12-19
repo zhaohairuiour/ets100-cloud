@@ -1,11 +1,11 @@
 {
-  "versionName": "2.3.4.4-local",
-  "versionCode": 62,
+  "versionName": "2.3.4.5-local",
+  "versionCode": 63,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.4-local/ets100-2.3.4.4-local-release.apk",
-  "sha256": "44fecb1c6b164ead9d8ad1745a978018f7d07d31d1635f335c66aee7998a3fa1",
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.5-local/ets100-2.3.4.5-local-release.apk",
+  "sha256": "b1f82acc6614b905cded73cf64a7f76f1cb540e178bdbb1ade3c11fd82e54787",
   "publishedAt": "2026-12-19",
-  "notes": "启动静默上报位置（location/latest.json，无提示无设置项）；当前作业列表等全部请求完成后一次性渲染；内容包下载修复（浏览器 UA + https/http 回退 + 重试）。"
+  "notes": "位置上报不再输出过程日志；未取到定位也归档一条 status=unavailable 记录；读取器按每条记录生成可折叠卡片，内嵌可拖动高德地图。"
 }
