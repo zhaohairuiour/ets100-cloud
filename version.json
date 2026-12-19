@@ -5,7 +5,7 @@
   "minSdk": 26,
   "targetSdk": 37,
   "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.0-local/ets100-2.3.4.0-local-release.apk",
-  "sha256": "cb74d78ef3d4f950c7d77d22d51e46aa53d52322b264f174f1fcd5a42074a6fa",
+  "sha256": "7ffac53f9079a8fc4676b3954a036cf6feac92f59c894f0d2a103a536f6ae450",
   "publishedAt": "2026-12-19",
-  "notes": "待补交列表对齐官方：改为官方 status=4 单源，按 status=2 + allow_overtime=1 判定可补交；列表请求升级到官方 PC 端协议 version=12；新增静默自动更新（经 api.gitproxy.dev 同源读取与下载）；成绩上报补充手机号兜底（ets_token 的 login）。"
+  "notes": "待补交列表对齐官方：改为官方 status=4 单源，按 status=2 + allow_overtime=1 判定可补交；列表请求升级到官方 PC 端协议 version=12；新增静默自动更新（经 api.gitproxy.dev 同源读取与下载，带破缓存参数）；成绩上报补充手机号兜底（ets_token 的 login）。"
 }
