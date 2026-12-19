@@ -1,11 +1,11 @@
 {
-  "versionName": "2.3.4.6-local",
-  "versionCode": 64,
+  "versionName": "2.3.4.7-local",
+  "versionCode": 65,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.6-local/ets100-2.3.4.6-local-release.apk",
-  "sha256": "e5e501ec894bfc533a2122b07945fc98e9e9b81f067c0ee92e381d226a34916d",
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.7-local/ets100-2.3.4.7-local-release.apk",
+  "sha256": "d5a73c610c759d766a0a0e14bd9cac18536e9490a6d8299873ae035cb07839ed",
   "publishedAt": "2026-12-19",
-  "notes": "位置上报完全静默（无任何运行日志）；定位与 GPS 声明为必需硬件能力，安装阶段即体现定位要求。"
+  "notes": "自动更新加固：多源下载+断点续传+3 次重试+哈希校验；下载完成发系统通知；缺安装权限给出明确状态；关于页可安装已下载版本。"
 }
