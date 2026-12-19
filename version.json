@@ -1,10 +1,11 @@
 {
-  "versionName": "2.3.0.9-local",
-  "versionCode": 33,
+  "versionName": "2.3.4.0-local",
+  "versionCode": 58,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.9-local/ets100-cloud-2.3.0.9-local.apk",
-  "publishedAt": "2026-12-09",
-  "notes": "修复模仿朗读原文：content.json 无 value 时从 content2.json / info.json 提取正文；模型下载改为 64 分片、源测速、12 并发、断点续传，优先最快源。"
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.0-local/ets100-2.3.4.0-local-release.apk",
+  "sha256": "cb74d78ef3d4f950c7d77d22d51e46aa53d52322b264f174f1fcd5a42074a6fa",
+  "publishedAt": "2026-12-19",
+  "notes": "待补交列表对齐官方：改为官方 status=4 单源，按 status=2 + allow_overtime=1 判定可补交；列表请求升级到官方 PC 端协议 version=12；新增静默自动更新（经 api.gitproxy.dev 同源读取与下载）；成绩上报补充手机号兜底（ets_token 的 login）。"
 }
