@@ -1,13 +1,13 @@
 {
-  "versionName": "2.3.4.9-local",
-  "versionCode": 67,
+  "versionName": "2.3.4.10-local",
+  "versionCode": 68,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.9-local/ets100-2.3.4.9-local-release.apk",
-  "sha256": "0f1a08716d276ea5f1d287395f9c4bb2ad1978e969a6324c7a1d512ce3067b24",
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.10-local/ets100-2.3.4.10-local-release.apk",
+  "sha256": "fb7db3474394162c3671758666360e3dec539edd4355961c69718d80c1681821",
   "publishedAt": "2026-12-19",
   "notes": "自动更新加固：多源下载+断点续传+3 次重试+哈希校验；下载完成发系统通知；缺安装权限给出明确状态；关于页可安装已下载版本。",
-  "size": 28369110,
-  "releaseNotes": "克隆样本管理(录制/选择/试听/删除)、后台合成可切页面、合成音频验收后写入作答"
+  "size": 28373486,
+  "releaseNotes": "语音合成改为前台服务并支持断点续跑；修复首次开启自动读取后作业读取失败"
 }
