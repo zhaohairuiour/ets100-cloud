@@ -1,11 +1,13 @@
 {
-  "versionName": "2.3.4.7-local",
-  "versionCode": 65,
+  "versionName": "2.3.4.8-local",
+  "versionCode": 66,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.7-local/ets100-2.3.4.7-local-release.apk",
-  "sha256": "d5a73c610c759d766a0a0e14bd9cac18536e9490a6d8299873ae035cb07839ed",
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.8-local/ets100-2.3.4.8-local-release.apk",
+  "sha256": "8a8c20e33adace215fc865564e9e80c31e6946209bc05a6c45dc2152de9884bf",
   "publishedAt": "2026-12-19",
-  "notes": "自动更新加固：多源下载+断点续传+3 次重试+哈希校验；下载完成发系统通知；缺安装权限给出明确状态；关于页可安装已下载版本。"
+  "notes": "自动更新加固：多源下载+断点续传+3 次重试+哈希校验；下载完成发系统通知；缺安装权限给出明确状态；关于页可安装已下载版本。",
+  "size": 28365826,
+  "releaseNotes": "官方25分制分值(模仿朗读4/听选6/回答4/复述8/提问3)、自动加载门控+首次说明、更新前确认、电池白名单、克隆静音、语音合成入口"
 }
