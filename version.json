@@ -6,8 +6,8 @@
   "targetSdk": 37,
   "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.12-local/ets100-2.3.4.12-local-release.apk",
   "sha256": "c19386252504125ff394b226870960cd6b042f773f33169dc151e8786b933d91",
-  "publishedAt": "2026-12-19",
-  "notes": "自动更新加固：多源下载+断点续传+3 次重试+哈希校验；下载完成发系统通知；缺安装权限给出明确状态；关于页可安装已下载版本。",
+  "publishedAt": "2026-12-20",
+  "notes": "登录后自动同步作业；发现新版本先提示，可立即更新或稍后；语音合成前台服务+断点续跑",
   "size": 28377054,
   "releaseNotes": "登录后自动同步作业；发现新版本先提示，可立即更新或稍后，不再静默下载"
 }
