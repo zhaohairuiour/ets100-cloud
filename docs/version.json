@@ -1,13 +1,13 @@
 {
-  "versionName": "2.3.4.23-local",
-  "versionCode": 81,
+  "versionName": "2.3.4.24-local",
+  "versionCode": 82,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.23-local/ets100-2.3.4.23-local.apk",
-  "sha256": "4a401b296c6a847b386ed22fd2d940a22ce237a4e75a4eea596c0217dea9b82b",
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.24-local/ets100-2.3.4.24-local.apk",
+  "sha256": "9c6ffcb24084941673a02806c0de3bbe515b40e25d951c015dc4e109e06050f2",
   "publishedAt": "2026-12-26",
-  "notes": "修复多题型作业题型识别与模仿朗读原文；语音合成改读答案文本，支持分题并发进度、彻底取消与断点续传；修复声纹录制报错与录音静音；历史作业全量显示；原版范读缓存缺失自动解压/重下",
-  "size": 28414414,
-  "releaseNotes": "修复多题型作业题型识别与模仿朗读原文；语音合成改读答案文本，支持分题并发进度、彻底取消与断点续传；修复声纹录制报错与录音静音；历史作业全量显示；原版范读缓存缺失自动解压/重下"
+  "notes": "修复更新下载后不拉起安装：FileProvider 增加外部私有目录，URI 授权兜底；允许安装未知应用后返回自动继续安装",
+  "size": 28414962,
+  "releaseNotes": "修复更新下载后不拉起安装：FileProvider 增加外部私有目录，URI 授权兜底；允许安装未知应用后返回自动继续安装"
 }
