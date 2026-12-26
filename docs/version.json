@@ -1,13 +1,13 @@
 {
-  "versionName": "2.3.4.24-local",
-  "versionCode": 82,
+  "versionName": "2.3.4.25-local",
+  "versionCode": 83,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.24-local/ets100-2.3.4.24-local.apk",
-  "sha256": "9c6ffcb24084941673a02806c0de3bbe515b40e25d951c015dc4e109e06050f2",
-  "publishedAt": "2026-12-26",
-  "notes": "修复更新下载后不拉起安装：FileProvider 增加外部私有目录，URI 授权兜底；允许安装未知应用后返回自动继续安装",
-  "size": 28414962,
-  "releaseNotes": "修复更新下载后不拉起安装：FileProvider 增加外部私有目录，URI 授权兜底；允许安装未知应用后返回自动继续安装"
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.25-local/ets100-2.3.4.25-local.apk",
+  "sha256": "734231303d20c63d3840ab4362aada3c06736fd2b11ccf3229fb0ec9bd6aa7b0",
+  "publishedAt": "2026-12-27",
+  "notes": "更新下载改用 api.gitproxy.dev 64 线程分片；签名加入旧→新证书轮换链，可从旧版直接覆盖安装；缺录音先询问是否语音合成，取消则只上传已录音；完成页显示作业完成进度；官方云端进度更快时自动克隆云端录音并同步本地进度；精简答案只显示一个。",
+  "size": 28435462,
+  "releaseNotes": "更新下载改用 api.gitproxy.dev 64 线程分片；签名加入旧→新证书轮换链，可从旧版直接覆盖安装；缺录音先询问是否语音合成，取消则只上传已录音；完成页显示作业完成进度；官方云端进度更快时自动克隆云端录音并同步本地进度；精简答案只显示一个。"
 }
