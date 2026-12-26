@@ -1,10 +1,13 @@
 {
-  "versionName": "2.3.0.9-local",
-  "versionCode": 33,
+  "versionName": "2.3.4.23-local",
+  "versionCode": 81,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.0.9-local/ets100-cloud-2.3.0.9-local.apk",
-  "publishedAt": "2026-12-09",
-  "notes": "修复模仿朗读原文：content.json 无 value 时从 content2.json / info.json 提取正文；模型下载改为 64 分片、源测速、12 并发、断点续传，优先最快源。"
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.23-local/ets100-2.3.4.23-local-release.apk",
+  "sha256": "4a401b296c6a847b386ed22fd2d940a22ce237a4e75a4eea596c0217dea9b82b",
+  "publishedAt": "2026-12-26",
+  "notes": "修复多题型作业题型识别与模仿朗读原文；语音合成改读答案文本，支持分题并发进度、彻底取消与断点续传；修复声纹录制报错与录音静音；历史作业全量显示；原版范读缓存缺失自动解压/重下",
+  "size": 28414414,
+  "releaseNotes": "修复多题型作业题型识别与模仿朗读原文；语音合成改读答案文本，支持分题并发进度、彻底取消与断点续传；修复声纹录制报错与录音静音；历史作业全量显示；原版范读缓存缺失自动解压/重下"
 }
