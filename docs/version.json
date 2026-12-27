@@ -1,13 +1,13 @@
 {
-  "versionName": "2.3.4.26-local",
-  "versionCode": 84,
+  "versionName": "2.3.4.27-local",
+  "versionCode": 85,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.26-local/ets100-2.3.4.26-local.apk",
-  "sha256": "41866defec63b5de0e9cd26ca2c142189931aa63abce3f2ae42c4057a4d04481",
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.27-local/ets100-2.3.4.27-local.apk",
+  "sha256": "381657dfaa9896570a4d8dd224004acf220ed6440a9e601dcd8ef8573591aa29",
   "publishedAt": "2026-12-27",
-  "notes": "新增小米 MiMo V2.5 云端语音克隆（mimo-v2.5-tts-voiceclone，限时免费）：语音合成页、缺录音上传弹窗、克隆声音管理页、默认模型设置与模型管理页全部接入；支持自动复用本地声纹/录音或单独录制云端样本；云端合成结果仍须逐题试听终审确认后才写入作答或继续上传。",
+  "notes": "修复小米 MiMo 云端语音合成全部失败：修正纯 Base64 音频解析；云端合成改为严格串行并对 HTTP 429 退避重试；每道题显示具体失败原因并支持继续重试。",
   "size": 28447750,
-  "releaseNotes": "新增小米 MiMo V2.5 云端语音克隆（mimo-v2.5-tts-voiceclone，限时免费）：语音合成页、缺录音上传弹窗、克隆声音管理页、默认模型设置与模型管理页全部接入；支持自动复用本地声纹/录音或单独录制云端样本；云端合成结果仍须逐题试听终审确认后才写入作答或继续上传。"
+  "releaseNotes": "修复小米 MiMo 云端语音合成全部失败：修正纯 Base64 音频解析；云端合成改为严格串行并对 HTTP 429 退避重试；每道题显示具体失败原因并支持继续重试。"
 }
