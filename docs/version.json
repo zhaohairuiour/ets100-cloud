@@ -1,13 +1,13 @@
 {
-  "versionName": "2.3.4.27-local",
-  "versionCode": 85,
+  "versionName": "2.3.4.32-local",
+  "versionCode": 90,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.27-local/ets100-2.3.4.27-local.apk",
-  "sha256": "381657dfaa9896570a4d8dd224004acf220ed6440a9e601dcd8ef8573591aa29",
-  "publishedAt": "2026-12-27",
-  "notes": "修复小米 MiMo 云端语音合成全部失败：修正纯 Base64 音频解析；云端合成改为严格串行并对 HTTP 429 退避重试；每道题显示具体失败原因并支持继续重试。",
-  "size": 28447750,
-  "releaseNotes": "修复小米 MiMo 云端语音合成全部失败：修正纯 Base64 音频解析；云端合成改为严格串行并对 HTTP 429 退避重试；每道题显示具体失败原因并支持继续重试。"
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.32-local/ets100-2.3.4.32-local.apk",
+  "sha256": "e69f4ac4888aea7ce65d6ae481425bee705eb0f496cc2b5ac81989243ad52b13",
+  "publishedAt": "2026-12-29",
+  "notes": "综合修复：数据修改支持小数并实时显示预计总分；按地区卷面总分校准听选信息/提问/复述等逐题满分；上传按大题与实体内小题 order 正确映射，修复听选信息漏做、完成进度只有50%及部分题目只有1分；云端语音克隆改为中英文双语范读，按标点分句插入停顿并用统一语速风格提示，试听支持暂停/继续，重录样本后强制重新合成；修复云端同步覆盖本地成绩、更新下载进度显示与本地修订分数保留；数据修改保存后不再自动上传。",
+  "size": 28464134,
+  "releaseNotes": "综合修复：数据修改支持小数并实时显示预计总分；按地区卷面总分校准听选信息/提问/复述等逐题满分；上传按大题与实体内小题 order 正确映射，修复听选信息漏做、完成进度只有50%及部分题目只有1分；云端语音克隆改为中英文双语范读，按标点分句插入停顿并用统一语速风格提示，试听支持暂停/继续，重录样本后强制重新合成；修复云端同步覆盖本地成绩、更新下载进度显示与本地修订分数保留；数据修改保存后不再自动上传。"
 }
