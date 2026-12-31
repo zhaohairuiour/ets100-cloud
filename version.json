@@ -1,13 +1,13 @@
 {
-  "versionName": "2.3.4.33-local",
-  "versionCode": 91,
+  "versionName": "2.3.4.34-local",
+  "versionCode": 92,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.33-local/ets100-2.3.4.33-local.apk",
-  "sha256": "aa3c5fd4b9b2f18993d07d6062947eb8ed20e294e7122617f2eeb7f5c9bd2a34",
-  "publishedAt": "2026-12-29",
-  "notes": "2.3.4.33-local 修复：\n1) 云端语音只合成第一句：修正 WAV data 块偏移解析，任一段解析失败不再静默丢弃，输出拼接段数与时长日志；\n2) 短文复述思维导图：从官方资源包 material/content.jpg 与 info.keypoint 回填，做题页新增思维导图卡片；\n3) 短文复述/提问重复、回答问题消失：模板包无 ETS 签名时回退无密码解压（8579f815/dbb58ccc 实测为普通 ZIP），并新增同题去重与上级合并校验；\n4) 离线评分 NumberFormatException: empty String：评测异常后改用无语法约束重试，仍失败才降级；\n5) 重录样本后强制重做未通过验收的题，试听支持暂停/继续。",
-  "size": 28464134,
-  "releaseNotes": "综合修复：数据修改支持小数并实时显示预计总分；按地区卷面总分校准听选信息/提问/复述等逐题满分；上传按大题与实体内小题 order 正确映射，修复听选信息漏做、完成进度只有50%及部分题目只有1分；云端语音克隆改为中英文双语范读，按标点分句插入停顿并用统一语速风格提示，试听支持暂停/继续，重录样本后强制重新合成；修复云端同步覆盖本地成绩、更新下载进度显示与本地修订分数保留；数据修改保存后不再自动上传。"
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.34-local/ets100-2.3.4.34-local.apk",
+  "sha256": "d13f46bc2ceacb274bffbe6a6edb6de83e70a86140cbfb8cad6ac8e70d9c739a",
+  "publishedAt": "2026-12-31",
+  "notes": "2.3.4.34-local 修复：\n1) 小米 MiMo 云端合成取消后继续任务全部 HTTP 429：改为进程级串行锁，取消时主动断开旧连接并等待旧任务收尾，避免旧请求与新任务并发；\n2) 以任务完成状态清理任务引用，避免旧任务清理新任务引用导致进度卡住或错位；\n3) 覆盖安装即可，无需卸载。",
+  "size": 28463514,
+  "releaseNotes": "修复小米 MiMo 云端语音合成取消后继续任务出现 HTTP 429 导致全部失败的问题：串行化云端请求、取消时断开旧连接并等待旧任务收尾、按任务完成状态清理引用。"
 }
