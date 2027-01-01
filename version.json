@@ -1,10 +1,10 @@
 {
-  "versionName": "2.3.4.40-local",
-  "versionCode": 98,
+  "versionName": "2.3.4.41-local",
+  "versionCode": 99,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.40-local/ets100-cloud-2.3.4.40-local.apk",
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.41-local/ets100-cloud-2.3.4.41-local.apk",
   "publishedAt": "2027-01-01",
-  "notes": "主应用录制的小米 MiMo 云端样本保存后自动上传到网站后端，网站端可直接使用并删除；主应用删除样本时同步删除网站端记录；支持在设置中修改网站同步地址。"
+  "notes": "修复上传作业时 fdScoreDetail 超长与官方实体映射缺失；上传过程显示进度并在后台任务执行。"
 }
