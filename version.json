@@ -1,13 +1,10 @@
 {
-  "versionName": "2.3.4.34-local",
-  "versionCode": 92,
+  "versionName": "2.3.4.40-local",
+  "versionCode": 98,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.34-local/ets100-2.3.4.34-local.apk",
-  "sha256": "d13f46bc2ceacb274bffbe6a6edb6de83e70a86140cbfb8cad6ac8e70d9c739a",
-  "publishedAt": "2026-12-31",
-  "notes": "2.3.4.34-local 修复：\n1) 小米 MiMo 云端合成取消后继续任务全部 HTTP 429：改为进程级串行锁，取消时主动断开旧连接并等待旧任务收尾，避免旧请求与新任务并发；\n2) 以任务完成状态清理任务引用，避免旧任务清理新任务引用导致进度卡住或错位；\n3) 覆盖安装即可，无需卸载。",
-  "size": 28463514,
-  "releaseNotes": "修复小米 MiMo 云端语音合成取消后继续任务出现 HTTP 429 导致全部失败的问题：串行化云端请求、取消时断开旧连接并等待旧任务收尾、按任务完成状态清理引用。"
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.40-local/ets100-cloud-2.3.4.40-local.apk",
+  "publishedAt": "2027-01-01",
+  "notes": "主应用录制的小米 MiMo 云端样本保存后自动上传到网站后端，网站端可直接使用并删除；主应用删除样本时同步删除网站端记录；支持在设置中修改网站同步地址。"
 }
