@@ -1,10 +1,10 @@
 {
-  "versionName": "2.3.4.41-local",
-  "versionCode": 99,
+  "versionName": "2.3.4.42-local",
+  "versionCode": 100,
   "applicationId": "com.shuaiqiu.fuckets100",
   "minSdk": 26,
   "targetSdk": 37,
-  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.41-local/ets100-cloud-2.3.4.41-local.apk",
+  "apkUrl": "https://github.com/zhaohairuiour/ets100-cloud/releases/download/v2.3.4.42-local/ets100-cloud-2.3.4.42-local.apk",
   "publishedAt": "2027-01-01",
-  "notes": "修复上传作业时 fdScoreDetail 超长与官方实体映射缺失；上传过程显示进度并在后台任务执行。"
+  "notes": "官方网站改为 GitHub Pages 介绍站，官方网盘改为 GitHub 仓库；同步网站 1.2.15 上传修复与 Token 过期自动重新登录。"
 }
